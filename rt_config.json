@@ -1,0 +1,21 @@
+{
+    "device_info": {
+        "unit_name": "FLIGHT_CONTROL_RT_UNIT",
+        "rt_address": 5,
+        "subsystem_id": "FCS_PRIMARY"
+    },
+    "network_config": {
+        "bus_ip": "127.0.0.1",
+        "bus_port": 8080
+    },
+    "simulation_parameters": {
+        "response_delay_ms": 40,
+        "payload_error_rate_percent": 15.0,
+        "format_error_rate_percent": 50.0,
+        "drop_rate_percent": 50.0,
+        "status_error_rate_percent": 30.0,
+        "word_count_min": 1,
+        "word_count_max": 4,
+        "active_subaddresses": [1]
+    }
+}

@@ -1,0 +1,15 @@
+<Project>
+  <!--
+    Bu proje vcpkg kullanmiyor (SFML ve nlohmann_json CMake FetchContent ile
+    indiriliyor). Ama bu makinede "vcpkg integrate install" calistirildigi
+    icin MSBuild TUM C++ projelerine otomatik olarak vcpkg kutuphanelerini
+    enjekte ediyor. Bu da SFML'nin kendi statik (DLL gerektirmeyen) freetype
+    kutuphanesinin yanina vcpkg'nin DINAMIK freetype.lib'ini de sokup,
+    monitor_app.exe'nin calisirken bulamadigi bir freetype.dll'e bagimli
+    olmasina yol aciyordu. Bu dosya, vcpkg entegrasyonunu SADECE bu proje
+    icin devre disi birakir.
+  -->
+  <PropertyGroup>
+    <VcpkgEnabled>false</VcpkgEnabled>
+  </PropertyGroup>
+</Project>

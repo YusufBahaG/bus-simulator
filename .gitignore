@@ -1,0 +1,6 @@
+# Derleme ciktilari (CMake FetchContent ile SFML/json kaynaklari da burada
+# indirilip derleniyor, ~300MB+ tutuyor - repoya girmemeli)
+build/
+
+# Calisma aninda olusan log dosyalari
+bus_errors.log

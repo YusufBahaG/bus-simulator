@@ -1,0 +1,24 @@
+{
+  "device_info": {
+    "tx_id": 1,
+    "unit_name": "ALTITUDE_SENSOR",
+    "sdi": 0
+  },
+  "network_config": {
+    "bus_ip": "127.0.0.1",
+    "bus_port": 8080,
+    "transmit_interval_ms": 250
+  },
+  "simulation_parameters": {
+    "ssm_fault_rate_percent": 10.0,
+    "parity_error_rate_percent": 10.0
+  },
+  "arinc429_words": [
+    {
+      "name": "Altitude",
+      "label_octal": 204,
+      "min_value": 0,
+      "max_value": 1000
+    }
+  ]
+}
