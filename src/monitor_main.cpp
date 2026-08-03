@@ -17,12 +17,14 @@ struct RTState {
     bool hasError = false;
     bool isOnline = false;
     std::chrono::steady_clock::time_point lastSeen;
+    std::chrono::steady_clock::time_point lastErrorTime;
 };
 
 struct A429State {
     bool isOnline = false;
     bool hasError = false;
     std::chrono::steady_clock::time_point lastSeen;
+    std::chrono::steady_clock::time_point lastErrorTime;
 };
 
 struct LogEntry {
@@ -36,6 +38,12 @@ std::map<int, A429State> activeA429;
 std::mutex dataMutex;
 
 const int OFFLINE_TIMEOUT_SECONDS = 5;
+
+// Bir hata gorulunce LED'i en az bu kadar saniye kirmizi tutuyoruz. Aksi
+// halde hatali bir STATUS/SSM/parite paketinden hemen sonra gelen tamamen
+// normal bir DATA paketi, hasError'u aninda false'a ceker ve LED kirmizidan
+// yesile donerdi - kullanici hatayi gormeye firsat bulamadan kaybolurdu.
+const int ERROR_LATCH_SECONDS = 3;
 
 std::ofstream errorLogFile;
 
@@ -85,7 +93,10 @@ int main() {
                 activeA429[txId].lastSeen = std::chrono::steady_clock::now();
 
                 bool ssmFault = (word.ssm != Arinc429Ssm::NORMAL_OPERATION);
-                activeA429[txId].hasError = ssmFault || word.parityMismatch;
+                if (ssmFault || word.parityMismatch) {
+                    activeA429[txId].hasError = true;
+                    activeA429[txId].lastErrorTime = std::chrono::steady_clock::now();
+                }
 
                 if (word.parityMismatch) {
                     snprintf(formattedLine, sizeof(formattedLine),
@@ -117,8 +128,11 @@ int main() {
                         if (parsedData.contains("parityError") && parsedData["parityError"].get<bool>()) {
                             hasError = true;
                         }
-                        
-                        activeRTs[currentRt].hasError = hasError;
+
+                        if (hasError) {
+                            activeRTs[currentRt].hasError = true;
+                            activeRTs[currentRt].lastErrorTime = std::chrono::steady_clock::now();
+                        }
                         activeRTs[currentRt].isOnline = true;
                         activeRTs[currentRt].lastSeen = std::chrono::steady_clock::now();
                     } else if (activeRTs.find(currentRt) == activeRTs.end()) {
@@ -132,15 +146,21 @@ int main() {
                     } 
                     else if (packetType == "STATUS") {
                         bool isError = parsedData.contains("error") ? parsedData["error"].get<bool>() : false;
+                        bool isBusy = parsedData.contains("busy") ? parsedData["busy"].get<bool>() : false;
+
+                        // busy ve error birbirinden bagimsiz bayraklar; ikisi
+                        // ayni anda set olabilir (BC'nin kendi konsolu zaten
+                        // bu ikisini birlikte gosteriyordu, monitor daha once
+                        // busy'yi hic okumuyordu).
+                        snprintf(formattedLine, sizeof(formattedLine), "[RT_%-2d -> BC] STATUS  | State: %s%s",
+                                 currentRt, isBusy ? "MESGUL" : "READY", isError ? " [!!! ERROR FLAG !!!]" : "");
+
+                        sf::Color color = isError ? sf::Color::Red : (isBusy ? sf::Color::Yellow : sf::Color::Green);
+                        logLines.push_back({std::string(formattedLine), color});
                         if (isError) {
-                            snprintf(formattedLine, sizeof(formattedLine), "[RT_%-2d -> BC] STATUS  | State: [!!! ERROR FLAG !!!]", currentRt);
-                            logLines.push_back({std::string(formattedLine), sf::Color::Red});
                             logErrorToFile(formattedLine);
-                        } else {
-                            snprintf(formattedLine, sizeof(formattedLine), "[RT_%-2d -> BC] STATUS  | State: READY", currentRt);
-                            logLines.push_back({std::string(formattedLine), sf::Color::Green});
                         }
-                    } 
+                    }
                     else if (packetType == "DATA") {
                         int rawWord = parsedData.contains("raw_word") ? parsedData["raw_word"].get<int>() : 0;
                         int wordIndex = parsedData.value("word_index", 0);
@@ -223,17 +243,24 @@ int main() {
                     }
                 }
 
+                if (state.hasError) {
+                    auto errorAge = std::chrono::duration_cast<std::chrono::seconds>(currentTime - state.lastErrorTime).count();
+                    if (errorAge >= ERROR_LATCH_SECONDS) {
+                        state.hasError = false;
+                    }
+                }
+
                 sf::CircleShape led(12.f);
                 led.setPosition(30.f, 100.f + (index * 40.f));
-                
+
                 if (!state.isOnline) {
-                    led.setFillColor(sf::Color(80, 80, 80)); 
+                    led.setFillColor(sf::Color(80, 80, 80));
                 } else if (state.hasError) {
                     led.setFillColor(sf::Color::Red);
                 } else {
                     led.setFillColor(sf::Color::Green);
                 }
-                
+
                 sf::Text label("RT_" + std::to_string(rtAddr) + " STATUS", font, 16);
                 label.setPosition(65.f, 98.f + (index * 40.f));
                 label.setFillColor(state.isOnline ? sf::Color::White : sf::Color(150, 150, 150));
@@ -254,6 +281,13 @@ int main() {
                         logLines.push_back({std::string(timeoutLine), sf::Color::Red});
                         logErrorToFile(timeoutLine);
                         if (logLines.size() > 35) logLines.erase(logLines.begin());
+                    }
+                }
+
+                if (state.hasError) {
+                    auto errorAge = std::chrono::duration_cast<std::chrono::seconds>(currentTime - state.lastErrorTime).count();
+                    if (errorAge >= ERROR_LATCH_SECONDS) {
+                        state.hasError = false;
                     }
                 }
 

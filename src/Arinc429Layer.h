@@ -93,9 +93,15 @@ public:
             if (!j.contains("protocol") || j["protocol"] != "ARINC429") {
                 return result;
             }
+            if (!j.contains("raw_word")) {
+                // Eksik raw_word'u sessizce 0 kabul edip devam etmek yerine
+                // (ki bu, hicbir sey yokken sanki gecerli-ama-bos bir word
+                // gelmis gibi davranirdi), paketi acikca gecersiz sayiyoruz.
+                return result;
+            }
 
             result.txId = j.value("txId", 0);
-            result.rawWord = j.value("raw_word", 0u);
+            result.rawWord = j.at("raw_word").get<uint32_t>();
 
             uint8_t wireLabelByte = static_cast<uint8_t>(result.rawWord & 0xFFu);
             result.label = reverseBits8(wireLabelByte);

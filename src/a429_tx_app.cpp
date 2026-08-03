@@ -35,10 +35,15 @@ namespace {
 
         int parsed = std::stoi(digitStr, nullptr, 8);
         if (parsed > 0xFF) {
+            // "& 0xFF" bir CLAMP degil, bitwise AND'dir - orn. 400 oktal
+            // (256 decimal) icin sonuc 255 degil 0 olurdu (256 & 0xFF = 0),
+            // yani sessizce farkli/beklenmedik bir label'a donusurdu. Bu
+            // yuzden clamp/maskeleme yerine degeri tamamen reddediyoruz.
             std::cout << "[UYARI] label_octal degeri (" << rawDigits << " -> oktal " << parsed
-                       << ") 8 bitlik label alanina sigmiyor, 0xFF ile maskeleniyor." << std::endl;
+                       << ") 8 bitlik label alanina (0-377 oktal) sigmiyor, 0 kullanilacak." << std::endl;
+            return 0;
         }
-        return static_cast<uint8_t>(parsed & 0xFF);
+        return static_cast<uint8_t>(parsed);
     }
 }
 

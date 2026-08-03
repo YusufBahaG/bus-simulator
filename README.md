@@ -29,6 +29,19 @@ None of these processes know about each other's existence in advance (except a m
 - **BC-side timeout detection**: the BC tracks per-RT response times itself and only warns about a target that has *previously* responded and then gone silent (so it never spams warnings for addresses that never existed).
 - **Persistent error log**: `monitor_app` writes every error condition (parity mismatch, SSM fault, status error bit, RT/A429 timeout, malformed packet) with a timestamp to `bus_errors.log`, in addition to the live color-coded on-screen log.
 
+## Scope — what this is not
+
+This is a **message/behavior-level protocol simulator over UDP+JSON**, not a physical-layer emulator. Deliberately not modeled:
+
+- Real electrical signaling (Manchester II for 1553, bipolar RZ for ARINC 429), differential voltage levels, or actual bus speeds (1 Mbps / 12.5–100 kbps).
+- Bit-level transmission timing: sync patterns, inter-word gaps, microsecond-scale response times.
+- Bus A/B redundancy, transformer coupling, or any other physical-layer fault mode.
+- MIL-STD-1553 transfer types beyond BC→RT (no RT→RT, no Mode Codes, no Broadcast on RT address 31).
+- ARINC 429 per-label engineering scaling (BNR/BCD resolution, units) — data is just a plain integer within a configured range.
+- A transaction/sequence ID correlating a specific command to its response (the BC matches purely on "did *any* response arrive from this RT after I sent," which is adequate for this project's simple sequential polling but wouldn't hold up in a system with concurrent/overlapping transfers).
+
+These are known, intentional simplifications for an educational simulation — not oversights, unless noted otherwise in code comments.
+
 ## Building
 
 Requires Windows, Visual Studio (MSVC toolset), and CMake ≥ 3.14. SFML and nlohmann-json are fetched automatically via CMake `FetchContent` — no manual dependency setup needed.

@@ -44,6 +44,7 @@ private:
     std::thread listener_thread;
     
     std::atomic<bool> is_running;
+    bool socket_closed;
 
     std::function<void(const std::string&)> on_receive;
 

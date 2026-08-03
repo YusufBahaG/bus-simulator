@@ -2,7 +2,7 @@
 #include <iostream>
 #include <cstring>
 
-UdpBus::UdpBus(const std::string& ip, int port) : ip_address(ip), bus_port(port), is_running(false) {
+UdpBus::UdpBus(const std::string& ip, int port) : ip_address(ip), bus_port(port), is_running(false), socket_closed(false) {
     initSocket();
 }
 
@@ -76,7 +76,14 @@ void UdpBus::startListening() {
 
 
 void UdpBus::stop() {
-    if (!is_running) return;
+    // Soket kapatma, is_running'den BAGIMSIZ olarak tek seferlik calisir.
+    // Eskiden bu fonksiyon "if (!is_running) return;" ile basliyordu; bu da
+    // startListening() hic cagrilmamis (dinlemeye hic baslamamis, orn.
+    // sadece gonderen bir UdpBus) bir nesnenin soketini stop()/destructor
+    // hicbir zaman kapatmamasina yol aciyordu.
+    if (socket_closed) return;
+    socket_closed = true;
+
     is_running = false;
 
 #ifdef _WIN32

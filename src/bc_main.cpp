@@ -54,9 +54,16 @@ int main() {
 
                 std::lock_guard<std::mutex> lock(responseMutex);
                 auto it = knownTargets.find(rtAddr);
-                if (it == knownTargets.end() || it->second.subAddr != subAddr || it->second.wordCount != wordCount) {
-                    std::cout << "[BC BILGI] RT_" << rtAddr << " kesfedildi (SubAddr " << subAddr
-                              << ", WordCount " << wordCount << ")" << std::endl;
+                // "kesfedildi" mesaji sadece GERCEK bir kesif olayinda
+                // (yeni RT ya da subAddr degisimi) basiliyor. wordCount ise
+                // artik her duyuruda rastgele degistigi icin (bkz. RT'nin
+                // word_count_min/max ozelligi), bunu da kosula dahil etmek
+                // her saniye anlamsiz bir "kesfedildi" spam'ine yol aciyordu.
+                // wordCount yine de sessizce guncelleniyor, BC polling'de
+                // hep en guncel degeri kullanmaya devam ediyor.
+                bool isNewDiscovery = (it == knownTargets.end() || it->second.subAddr != subAddr);
+                if (isNewDiscovery) {
+                    std::cout << "[BC BILGI] RT_" << rtAddr << " kesfedildi (SubAddr " << subAddr << ")" << std::endl;
                 }
                 knownTargets[rtAddr] = {subAddr, wordCount};
                 return;
@@ -80,7 +87,14 @@ int main() {
             if (msg.wordCount > 1) {
                 std::cout << " (Word " << (msg.wordIndex + 1) << "/" << msg.wordCount << ")";
             }
-            std::cout << ": 0x" << std::hex << msg.payload << std::dec << "\n" << std::endl;
+            std::cout << ": 0x" << std::hex << msg.payload << std::dec;
+            if (msg.parityError) {
+                // Veri hala RT'nin canli oldugunu kanitladigi icin timeout
+                // takibini etkilemiyoruz, ama BC'nin bu veriye guvenmemesi
+                // gerektigini acikca gosteriyoruz.
+                std::cout << " [!!! PARITY HATASI - VERIYE GUVENME !!!]";
+            }
+            std::cout << "\n" << std::endl;
         } else {
             return;
         }
