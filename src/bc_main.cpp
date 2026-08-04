@@ -1,4 +1,5 @@
 #include <iostream>
+#include <fstream>
 #include <thread>
 #include <chrono>
 #include <vector>
@@ -20,24 +21,61 @@ namespace {
         g_running = false;
     }
 
-    std::mutex responseMutex; 
+    std::mutex responseMutex;
     std::map<int, std::chrono::steady_clock::time_point> lastResponseTime;
-    std::map<int, bool> everResponded; 
+    std::map<int, bool> everResponded;
 
     struct TargetInfo {
         int subAddr;
         int wordCount;
     };
     std::map<int, TargetInfo> knownTargets;
+
+    struct BcConfig {
+        std::string busIp = "127.0.0.1";
+        int busPort = 8080;
+    };
+
+    BcConfig loadConfiguration(const std::string& filename) {
+        BcConfig config;
+        std::ifstream file(filename);
+        if (!file.is_open()) {
+            std::cout << "[UYARI] " << filename << " bulunamadi! Varsayilan (localhost) kullanilacak." << std::endl;
+            return config;
+        }
+
+        try {
+            json j;
+            file >> j;
+            if (j.contains("network_config")) {
+                config.busIp = j["network_config"].value("bus_ip", "127.0.0.1");
+                config.busPort = j["network_config"].value("bus_port", 8080);
+            }
+            std::cout << "[BILGI] Konfigurasyon basariyla yuklendi: " << filename << std::endl;
+        } catch (const std::exception& e) {
+            std::cout << "[HATA] JSON parse hatasi: " << e.what() << " | Varsayilanlar kullanilacak." << std::endl;
+        }
+
+        return config;
+    }
 }
 
-int main() {
+int main(int argc, char* argv[]) {
     std::signal(SIGINT, handleShutdownSignal);
     std::signal(SIGTERM, handleShutdownSignal);
 
-    std::cout << "[BC] Bus Controller Baslatildi (RT'ler kendini duyurdukca otomatik pollinge eklenir)" << std::endl;
+    std::string configFile = "bc_config.json";
+    if (argc > 1) {
+        configFile = argv[1];
+    }
 
-    UdpBus bus("127.0.0.1", 8080);
+    BcConfig config = loadConfiguration(configFile);
+
+    std::cout << "[BC] Bus Controller Baslatildi (RT'ler kendini duyurdukca otomatik pollinge eklenir)" << std::endl;
+    std::cout << " Bus IP   : " << config.busIp << std::endl;
+    std::cout << " Bus Port : " << config.busPort << std::endl;
+
+    UdpBus bus(config.busIp, config.busPort);
 
     bus.setReceiveCallback([](const std::string& raw_data) {
         try {
