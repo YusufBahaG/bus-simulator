@@ -63,45 +63,9 @@ void logErrorToFile(const std::string& message) {
     }
 }
 
-struct MonitorConfig {
-    std::string busIp = "127.0.0.1";
-    int busPort = 8080;
-};
-
-MonitorConfig loadConfiguration(const std::string& filename) {
-    MonitorConfig config;
-    std::ifstream file(filename);
-    if (!file.is_open()) {
-        std::cerr << "[UYARI] " << filename << " bulunamadi! Varsayilan (localhost) kullanilacak." << std::endl;
-        return config;
-    }
-
-    try {
-        json j;
-        file >> j;
-        if (j.contains("network_config")) {
-            config.busIp = j["network_config"].value("bus_ip", "127.0.0.1");
-            config.busPort = j["network_config"].value("bus_port", 8080);
-        }
-        std::cout << "[BILGI] Konfigurasyon basariyla yuklendi: " << filename << std::endl;
-    } catch (const std::exception& e) {
-        std::cerr << "[HATA] JSON parse hatasi: " << e.what() << " | Varsayilanlar kullanilacak." << std::endl;
-    }
-
-    return config;
-}
-
-int main(int argc, char* argv[]) {
-    std::string configFile = "monitor_config.json";
-    if (argc > 1) {
-        configFile = argv[1];
-    }
-
-    MonitorConfig config = loadConfiguration(configFile);
-    std::string monitorIp = config.busIp;
-    int monitorPort = config.busPort;
-    std::cout << " Bus IP   : " << monitorIp << std::endl;
-    std::cout << " Bus Port : " << monitorPort << std::endl;
+int main() {
+    std::string monitorIp = "127.0.0.1";
+    int monitorPort = 8080;
 
     errorLogFile.open("bus_errors.log", std::ios::app);
     if (!errorLogFile.is_open()) {
