@@ -39,10 +39,7 @@ std::mutex dataMutex;
 
 const int OFFLINE_TIMEOUT_SECONDS = 5;
 
-// Bir hata gorulunce LED'i en az bu kadar saniye kirmizi tutuyoruz. Aksi
-// halde hatali bir STATUS/SSM/parite paketinden hemen sonra gelen tamamen
-// normal bir DATA paketi, hasError'u aninda false'a ceker ve LED kirmizidan
-// yesile donerdi - kullanici hatayi gormeye firsat bulamadan kaybolurdu.
+
 const int ERROR_LATCH_SECONDS = 3;
 
 std::ofstream errorLogFile;

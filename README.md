@@ -22,11 +22,12 @@ None of these processes know about each other's existence in advance (except a m
 
 ## Key features
 
-- **Configurable fault injection** on the RT side: dropped responses, corrupted payloads (with parity-error flagging), corrupted packet framing, and a status-word error bit — each an independent probability per transfer.
+- **Configurable fault injection** on the RT side: dropped responses, corrupted payloads (with parity-error flagging), corrupted packet framing that genuinely breaks JSON parsing, and a status-word error bit — each an independent probability per transfer, and the BC itself surfaces a DATA parity error rather than silently trusting corrupted data.
 - **Configurable fault injection** on the ARINC 429 side: SSM faults (`NO_COMPUTED_DATA` / `FUNCTIONAL_TEST` / `FAILURE_WARNING`) and genuine bit-level parity corruption.
 - **Multi-word transfers**: an RT can offer 1–32 words per subaddress; the actual count is chosen randomly per announcement within a configured range, and the BC requests exactly what was last announced.
 - **Live RT discovery**: RTs broadcast a periodic `RT_ANNOUNCE` message (address, subaddress, word count); the BC builds its polling list from these announcements — no static target list or config file needed on the BC side.
 - **BC-side timeout detection**: the BC tracks per-RT response times itself and only warns about a target that has *previously* responded and then gone silent (so it never spams warnings for addresses that never existed).
+- **Bus Monitor**: shows a live LED + STATUS line (READY / BUSY / ERROR) per RT and per ARINC 429 Tx. An error latches the LED red for a few seconds instead of being instantly overwritten by the next clean packet, so transient faults are actually visible.
 - **Persistent error log**: `monitor_app` writes every error condition (parity mismatch, SSM fault, status error bit, RT/A429 timeout, malformed packet) with a timestamp to `bus_errors.log`, in addition to the live color-coded on-screen log.
 
 ## Scope — what this is not
@@ -68,7 +69,9 @@ a429_tx_app.exe a429_altitude.json
 a429_tx_app.exe a429_temperature.json
 ```
 
-`monitor_app` opens a window showing live LEDs per RT/Tx and a scrolling color-coded log (green = normal, yellow = SSM fault, red = error/timeout/parity mismatch). Press Ctrl+C in any console app for a graceful shutdown.
+`monitor_app` opens a window showing live LEDs per RT/Tx and a scrolling color-coded log (green = normal, yellow = SSM fault/busy, red = error/timeout/parity mismatch). Press Ctrl+C in any console app for a graceful shutdown.
+
+> `bc_app` and `monitor_app` bind to a fixed `127.0.0.1:8080` (single-machine operation only, no config file). `rt_app` and `a429_tx_app` read `bus_ip`/`bus_port` from their config file, but in practice this is also kept at `127.0.0.1` — binding any of these to `0.0.0.0` for multi-machine setups is not currently supported reliably (a Windows routing quirk can send broadcasts out the wrong network interface; see `git log` for the investigation).
 
 ## Configuration reference
 
