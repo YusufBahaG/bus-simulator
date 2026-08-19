@@ -14,13 +14,6 @@ enum class WordType {
 class DataLinkLayer {
 public:
     static std::string encodeCommand(uint16_t rtAddr, uint16_t tr, uint16_t subAddr, uint16_t wc) {
-        // Gercek 1553'te word count 5 bit'tir (0-31); alan degeri 0, donanim
-        // konvansiyonuyla "32 kelime" anlamina gelir (0 kelime anlamsiz
-        // oldugu icin). Yani wc=32 icin rawWordCountField bilerek 0 gosterir
-        // - bu bir kesim/truncation hatasi degil, gercek donanim davranisidir.
-        // Asil (1-32 araligindaki) deger, DATA word'lerine eklenen rtAddress
-        // gibi, ayri bir JSON alaninda ("wordCount") pratik kullanim icin
-        // ayrica tasiniyor; decode() bu alani okur, raw_word'den cikarmaz.
         uint16_t rawWordCountField = wc & 0x1F;
         uint16_t rawWord = (rtAddr & 0x1F) << 11 | (tr & 0x1) << 10 | (subAddr & 0x1F) << 5 | rawWordCountField;
 
@@ -72,7 +65,7 @@ public:
         uint16_t payload = 0;
         bool busy = false;
         bool error = false;
-        bool parityError = false; // sadece DATA icin anlamli
+        bool parityError = false; 
         bool isValid = false;
     };
 

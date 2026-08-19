@@ -145,10 +145,6 @@ int main() {
                         bool isError = parsedData.contains("error") ? parsedData["error"].get<bool>() : false;
                         bool isBusy = parsedData.contains("busy") ? parsedData["busy"].get<bool>() : false;
 
-                        // busy ve error birbirinden bagimsiz bayraklar; ikisi
-                        // ayni anda set olabilir (BC'nin kendi konsolu zaten
-                        // bu ikisini birlikte gosteriyordu, monitor daha once
-                        // busy'yi hic okumuyordu).
                         snprintf(formattedLine, sizeof(formattedLine), "[RT_%-2d -> BC] STATUS  | State: %s%s",
                                  currentRt, isBusy ? "MESGUL" : "READY", isError ? " [!!! ERROR FLAG !!!]" : "");
 

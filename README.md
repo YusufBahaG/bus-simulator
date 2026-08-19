@@ -101,6 +101,10 @@ a429_tx_app.exe a429_temperature.json
 | `arinc429_words[].label_octal` | Label, written the way it's conventionally documented (octal digits) |
 | `arinc429_words[].min_value` / `max_value` | Range for the randomly generated data value |
 
+## Requirements
+
+See [`REQUIREMENTS.md`](REQUIREMENTS.md) for the full specification — numbered, individually testable requirements (`RT-*`, `BC-*`, `A429TX-*`, `MON-*`, `TRANSPORT-*`, `CFG-*`, `NFR-*`) with a traceability table back to source files.
+
 ## Project layout
 
 ```

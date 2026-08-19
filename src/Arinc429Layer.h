@@ -5,7 +5,6 @@
 
 using json = nlohmann::json;
 
-// ARINC 429 Sign/Status Matrix (BNR veri icin yaygin kullanilan 2-bit kodlama).
 enum class Arinc429Ssm {
     FAILURE_WARNING = 0,   // 00
     NO_COMPUTED_DATA = 1,  // 01
@@ -94,9 +93,7 @@ public:
                 return result;
             }
             if (!j.contains("raw_word")) {
-                // Eksik raw_word'u sessizce 0 kabul edip devam etmek yerine
-                // (ki bu, hicbir sey yokken sanki gecerli-ama-bos bir word
-                // gelmis gibi davranirdi), paketi acikca gecersiz sayiyoruz.
+
                 return result;
             }
 

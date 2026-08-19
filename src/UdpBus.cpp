@@ -76,11 +76,6 @@ void UdpBus::startListening() {
 
 
 void UdpBus::stop() {
-    // Soket kapatma, is_running'den BAGIMSIZ olarak tek seferlik calisir.
-    // Eskiden bu fonksiyon "if (!is_running) return;" ile basliyordu; bu da
-    // startListening() hic cagrilmamis (dinlemeye hic baslamamis, orn.
-    // sadece gonderen bir UdpBus) bir nesnenin soketini stop()/destructor
-    // hicbir zaman kapatmamasina yol aciyordu.
     if (socket_closed) return;
     socket_closed = true;
 

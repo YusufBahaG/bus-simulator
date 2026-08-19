@@ -69,12 +69,6 @@ RtConfig loadConfiguration(const std::string& filename) {
 
             config.wordCountMin = j["simulation_parameters"].value("word_count_min", 1);
             config.wordCountMax = j["simulation_parameters"].value("word_count_max", 1);
-
-            // Once ikisini de BAGIMSIZ olarak [1,32] araligina clampliyoruz;
-            // min>max duzeltmesi ancak bundan SONRA yapiliyor. Aksi halde
-            // (orn. word_count_min=50 verilirse) min>max duzeltmesi, max'i
-            // daha once clamplanmis 32 degerinden tekrar 50'ye cikarip
-            // clamp'i etkisiz hale getirebiliyordu.
             if (config.wordCountMin < 1) config.wordCountMin = 1;
             if (config.wordCountMin > 32) {
                 std::cout << "[UYARI] word_count_min degeri 32'yi asamaz, 32 kullanilacak." << std::endl;
@@ -190,13 +184,6 @@ int main(int argc, char* argv[]) {
 
                     bool formatCorrupted = false;
                     if (config.formatErrorRatePercent > 0.0 && err_dis(gen) < config.formatErrorRatePercent) {
-                        // JSON'un kapanis '}' karakterini bozuyoruz. Ortadaki
-                        // sabit bir bayti degistirmek (orn. dataPacket[5])
-                        // genelde bir anahtar isminin icine denk geliyor ve
-                        // JSON hala gecerli kaliyor (parse basarili oluyor,
-                        // hicbir sey "bozulmus" olmuyor); kapanis parantezini
-                        // bozmak ise parse'in gercekten basarisiz olmasini
-                        // garanti eder.
                         if (!dataPacket.empty()) {
                             dataPacket.back() = '#';
                             formatCorrupted = true;

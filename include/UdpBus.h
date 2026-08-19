@@ -17,7 +17,7 @@
 
 class UdpBus {
 public:
-    UdpBus(const std::string& ip, int port);
+    UdpBus(const std::string& ip, int port); //
     
     ~UdpBus();
 
